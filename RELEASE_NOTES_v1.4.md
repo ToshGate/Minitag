@@ -5,7 +5,7 @@ A conversão deixa de criar uma subpasta `MP3/` ao lado de cada original. Agora 
 
 - 📂 Escolhe-a (ou cria-a) **uma vez**, na primeira conversão. A app memoriza-a; pode mudá-la no diálogo de conversão, em *Mudar pasta*.
 - 🪞 Lá dentro é **recriado o caminho completo** de cada original:
-  `Spotiflac/Sam Smith/Álbum/música.flac` → `MP3/Spotiflac/Sam Smith/Álbum/música.mp3`
+  `Origem/Sam/Álbum/música.flac` → `MP3/Origem/Sam/Álbum/música.mp3`
 - 🗂️ Conversões feitas em alturas diferentes, a partir de pastas diferentes, ficam todas organizadas no mesmo sítio.
 - 🔁 Nomes repetidos continuam a dar `nome (1).mp3` — nada é sobrescrito, e os originais nunca são alterados.
 
