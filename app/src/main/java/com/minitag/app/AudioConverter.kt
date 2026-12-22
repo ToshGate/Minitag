@@ -257,7 +257,7 @@ class AudioConverter(private val context: Context, private val repo: TagReposito
 
     /**
      * Caminho (pastas) a recriar dentro da pasta MP3, espelhando o caminho completo do original:
-     *   primary:Spotiflac/Sam Smith/Álbum/x.flac  →  [Spotiflac, Sam Smith, Álbum]
+     *   primary:Origem/Sam/Álbum/x.flac  →  [Origem, Sam, Álbum]
      * Cartão SD: o identificador do volume vem primeiro  →  [1234-ABCD, Música, …]
      * Se o original já estiver dentro da pasta MP3, usa o caminho relativo a ela.
      * Fornecedores que não usam caminhos (ex.: "Transferências", clouds): nome da pasta aberta + caminho relativo.
