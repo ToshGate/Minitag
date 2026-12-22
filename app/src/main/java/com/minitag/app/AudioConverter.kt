@@ -88,6 +88,12 @@ class AudioConverter(private val context: Context, private val repo: TagReposito
                 warnings += "tags não copiadas (${e.javaClass.simpleName}: ${e.message})"
             }
 
+            // Teste de regressão: o cabeçalho Xing/Info tem de ser o 1.º frame e estar encadeado com o
+            // seguinte; senão alguns leitores (ExoPlayer/Media3) mostram uma duração errada.
+            runCatching { Mp3Check.problem(temp) }.getOrNull()?.let {
+                warnings += "MP3 com estrutura inválida — alguns leitores podem mostrar a duração errada ($it)"
+            }
+
             // Criar <destino>/<caminho espelhado>/<nome>.mp3 sem sobrescrever nada.
             // Sincronizado: com várias conversões em paralelo, duas não podem escolher o mesmo nome
             // nem criar a mesma pasta duas vezes.

@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5] — 2026-12-04
+
+### Corrigido
+- **MP3 convertidos com a duração errada em alguns leitores.** O cabeçalho Xing/LAME, que guarda a duração, era gravado 10 bytes depois do início do ficheiro por causa de um defeito no `VBRTag.putVbrTag` do jump3r 1.0.5 (condição invertida em `skipId3v2`). Isso apagava o cabeçalho do 1.º frame de áudio e partia a cadeia de frames; leitores baseados no ExoPlayer/Media3 ignoravam o Xing e estimavam a duração pelo bitrate do 1.º frame (ex.: 17:54 em vez de 2:57 em VBR). O frame passa a ser escrito no byte 0 com `getLameTagFrame`. Afectava todas as conversões das versões 1.1 a 1.4 (VBR com erro grande; CBR com erro de milissegundos).
+
+### Adicionado
+- Verificação automática de cada MP3 convertido: se o cabeçalho Xing/Info não estiver no 1.º frame, encadeado com o seguinte, a conversão termina com um aviso.
+
 ## [1.4] — 2026-10-24
 
 ### Alterado

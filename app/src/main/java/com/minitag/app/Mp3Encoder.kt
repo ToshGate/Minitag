@@ -108,7 +108,15 @@ class Mp3Encoder(sampleRate: Int, private val channels: Int, quality: Mp3Quality
 
     /** Depois de fechar o ficheiro: preenche o cabeçalho Xing/LAME no 1.º frame. */
     fun writeVbrTag(file: File) {
-        RandomAccessFile(file, "rw").use { vbrTag.putVbrTag(gfp, it) }
+        // Não usar vbrTag.putVbrTag(): no jump3r 1.0.5 o skipId3v2() tem a condição invertida
+        // (!startsWith("ID3")) e, num ficheiro sem ID3 — sempre o caso aqui —, grava o frame 10 bytes
+        // depois do início, por cima do cabeçalho do 1.º frame de áudio. A cadeia de frames fica partida
+        // e leitores como o ExoPlayer ignoram o Xing e mostram durações erradas (ex.: 17:54 em vez de 2:57).
+        // O ficheiro ainda não tem ID3 neste ponto (as tags são escritas depois), por isso vai para o byte 0,
+        // por cima do frame reservado pelo LAME, que tem exactamente o mesmo tamanho.
+        val buf = ByteArray(VBRTag.MAXFRAMESIZE)
+        val n = vbrTag.getLameTagFrame(gfp, buf)
+        if (n in 1..buf.size) RandomAccessFile(file, "rw").use { it.seek(0); it.write(buf, 0, n) }
     }
 
     override fun close() { lame.lame_close(gfp) }

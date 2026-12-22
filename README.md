@@ -11,7 +11,7 @@
 
 <p align="center">
   <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white">
-  <img alt="Versão" src="https://img.shields.io/badge/versão-1.4-blue">
+  <img alt="Versão" src="https://img.shields.io/badge/versão-1.5-blue">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white">
   <img alt="Licença MIT" src="https://img.shields.io/badge/licença-MIT-green">
   <img alt="Desenvolvido com IA" src="https://img.shields.io/badge/desenvolvido%20com-IA-orange">
@@ -87,7 +87,7 @@ Ficheiros com o mesmo nome não são sobrescritos: é criado `nome (1).mp3`. Áu
 
 ## Instalação
 
-1. Descarregue o `MiniTag-v1.4-release.apk` na página de [Releases](../../releases).
+1. Descarregue o `MiniTag-v1.5-release.apk` na página de [Releases](../../releases).
 2. Abra o ficheiro no telemóvel e autorize a instalação de fontes desconhecidas, se for pedido.
 
 Requer **Android 8.0 (API 26)** ou superior.
@@ -100,6 +100,18 @@ Requer **Android 8.0 (API 26)** ou superior.
 4. Para converter, seleccione ficheiros e use **Converter seleccionados para MP3**. Pode sair da app durante a conversão: o progresso fica na notificação, com botão para cancelar. No Android 13+ a app pede autorização para mostrar essa notificação.
 
 > **Nota:** a partir do Android 11 o sistema não permite escolher a raiz do armazenamento nem a pasta *Download* completa. Escolha uma subpasta (ex.: `Music`).
+
+## MP3 convertidos com versões até à 1.4
+
+As versões 1.1 a 1.4 gravavam o cabeçalho Xing/LAME (que guarda a duração) 10 bytes fora do sítio, por causa de um defeito na biblioteca jump3r. O áudio está intacto e a maioria dos leitores funciona, mas leitores baseados no ExoPlayer/Media3 podem mostrar **durações muito erradas em MP3 VBR** (ex.: 17:54 numa faixa de 2:57). Corrigido na 1.5.
+
+Para reparar ficheiros já convertidos sem recodificar, basta copiar o áudio para um MP3 novo, por exemplo com o ffmpeg:
+
+```bash
+ffmpeg -i antigo.mp3 -map 0 -c copy -id3v2_version 3 reparado.mp3
+```
+
+Também os pode voltar a converter a partir do original com a versão 1.5.
 
 ## Limitações conhecidas
 
@@ -129,7 +141,7 @@ cd Minitag
    ```bash
    ./gradlew assembleRelease
    ```
-   O APK fica em `app/build/outputs/apk/release/MiniTag-v1.4-release.apk`.
+   O APK fica em `app/build/outputs/apk/release/MiniTag-v1.5-release.apk`.
 
 `keystore.properties` e `*.jks` estão no `.gitignore` e nunca devem ser publicados.
 
