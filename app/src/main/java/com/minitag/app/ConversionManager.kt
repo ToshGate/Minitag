@@ -15,8 +15,12 @@ import java.util.concurrent.atomic.AtomicBoolean
  * a conversão, a Activity nova volta a ver o progresso.
  */
 object ConversionManager {
-    /** `dest` = pasta MP3 central (árvore SAF escolhida pelo utilizador). */
-    class Job(val tracks: List<Track>, val quality: Mp3Quality, val skipped: Int, val dest: Uri)
+    /**
+     * `dest` = pasta MP3 central (árvore SAF escolhida pelo utilizador).
+     * `copy` = faixas a copiar tal como estão, sem converter (formatos com perdas, se o utilizador escolher).
+     */
+    class Job(val tracks: List<Track>, val quality: Mp3Quality, val skipped: Int, val dest: Uri,
+              val copy: Set<Uri> = emptySet())
 
     data class Progress(
         val done: Int, val total: Int,
@@ -26,9 +30,17 @@ object ConversionManager {
 
     class Outcome(
         val created: List<Track>, val total: Int, val cancelled: Boolean,
-        val lines: List<String>, val quality: Mp3Quality,
+        val lines: List<String>, val quality: Mp3Quality, val copied: Int = 0,
     ) {
-        val title get() = (if (cancelled) "Cancelado — " else "") + "${created.size}/$total convertidos"
+        val title: String get() {
+            val converted = created.size - copied
+            val body = when {
+                copied == 0 -> "$converted/$total convertidos"
+                converted == 0 -> "$copied/$total copiados"
+                else -> "$converted convertidos · $copied copiados" + if (created.size < total) " (de $total)" else ""
+            }
+            return (if (cancelled) "Cancelado — " else "") + body
+        }
     }
 
     interface Listener {

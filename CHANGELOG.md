@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6] — 2026-12-22
+
+### Adicionado
+- **Género na lista de músicas**, à direita do artista, na mesma linha. Se a linha não chegar para os dois, é o nome do artista que encolhe; o género fica sempre visível (até ~160dp). Músicas sem género não mostram nada.
+- Linha subtil a separar as músicas na lista.
+- **Copiar faixas com perdas sem as converter.** No diálogo de conversão, as faixas que já estão num formato com perdas (MP3, AAC, Vorbis, WMA…) podem ser copiadas tal como estão para a pasta MP3, com o mesmo caminho espelhado e as mesmas regras de nomes, em vez de serem recomprimidas. A escolha é memorizada (por omissão: copiar). Com esta opção, os WMA — que o Android não descodifica — também passam a ser copiados em vez de ignorados.
+
 ## [1.5] — 2026-12-04
 
 ### Corrigido

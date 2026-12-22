@@ -20,6 +20,7 @@ class TrackAdapter(
         val check: CheckBox = v.findViewById(R.id.checked)
         val title: TextView = v.findViewById(R.id.title)
         val artist: TextView = v.findViewById(R.id.artist)
+        val genre: TextView = v.findViewById(R.id.genre)
         val album: TextView = v.findViewById(R.id.album)
         val file: TextView = v.findViewById(R.id.file)
     }
@@ -37,6 +38,9 @@ class TrackAdapter(
 
         h.title.text = x[TagField.TITLE].ifBlank { x.name.substringBeforeLast('.') }
         h.artist.text = x[TagField.ARTIST].ifBlank { "Artista desconhecido" }
+        val genre = x[TagField.GENRE]
+        h.genre.text = genre
+        h.genre.visibility = if (genre.isBlank()) View.GONE else View.VISIBLE
         h.album.text = buildString {
             append(x[TagField.ALBUM].ifBlank { "Álbum desconhecido" })
             if (x[TagField.TRACK].isNotBlank()) append("  ·  Faixa ").append(x[TagField.TRACK])

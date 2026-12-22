@@ -11,7 +11,7 @@
 
 <p align="center">
   <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white">
-  <img alt="Versão" src="https://img.shields.io/badge/versão-1.5-blue">
+  <img alt="Versão" src="https://img.shields.io/badge/versão-1.6-blue">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white">
   <img alt="Licença MIT" src="https://img.shields.io/badge/licença-MIT-green">
   <img alt="Desenvolvido com IA" src="https://img.shields.io/badge/desenvolvido%20com-IA-orange">
@@ -31,8 +31,8 @@
 - **Capa do álbum** — ver, substituir ou remover. Imagens WebP/HEIC são convertidas para JPEG.
 - **Faixa e disco** no formato `3` ou `3/12` (número e total).
 - **Ano** aceita ano simples (`2008`) ou data completa (`2008-06-23`).
-- **Conversão para MP3** — converte os ficheiros seleccionados para MP3 (320, 256, 192, 128 kbps ou VBR), com tags e capa copiadas. Todos os MP3 ficam numa **pasta MP3 central**, escolhida uma vez, que recria o caminho de pastas de cada original (ex.: `Origem/Sam/Álbum` → `MP3/Origem/Sam/Álbum`). O original nunca é alterado. Avisa quando o original já é um formato com perdas. A conversão continua em segundo plano, com notificação de progresso — pode usar outras apps entretanto.
-- Lista com formato, bitrate, taxa de amostragem e duração de cada ficheiro.
+- **Conversão para MP3** — converte os ficheiros seleccionados para MP3 (320, 256, 192, 128 kbps ou VBR), com tags e capa copiadas. Todos os MP3 ficam numa **pasta MP3 central**, escolhida uma vez, que recria o caminho de pastas de cada original (ex.: `Origem/Sam/Álbum` → `MP3/Origem/Sam/Álbum`). O original nunca é alterado. Avisa quando o original já é um formato com perdas e permite copiá-lo sem conversão. A conversão continua em segundo plano, com notificação de progresso — pode usar outras apps entretanto.
+- Lista com género, formato, bitrate, taxa de amostragem e duração de cada ficheiro.
 - Pesquisa recursiva de subpastas e reabertura automática da última pasta.
 - Detalhes completos de erro por ficheiro, com opção de copiar e repetir a leitura.
 - Actualiza a biblioteca de música do Android após gravar, para os leitores verem logo as alterações.
@@ -73,6 +73,8 @@ Título · Artista · Álbum · Artista do álbum · Compositor · Ano · Faixa 
 | M4A com AC-3/E-AC-3 | ⚠️ depende do telemóvel |
 | WMA, DSF | ❌ o Android não os descodifica |
 
+Faixas que já estão num formato com perdas (MP3, AAC, Vorbis, WMA) podem, à escolha no diálogo de conversão, ser **copiadas sem conversão** para a mesma pasta, mantendo o formato e a qualidade originais, em vez de serem recomprimidas.
+
 Os MP3 vão todos para a pasta MP3 que escolher na primeira conversão (pode mudá-la no diálogo de conversão, em *Mudar pasta*). Lá dentro é recriado o caminho completo do original, por isso conversões feitas em alturas e pastas diferentes ficam todas organizadas no mesmo sítio. Ficheiros de cartão SD ficam numa pasta com o identificador do cartão.
 
 Ficheiros com o mesmo nome não são sobrescritos: é criado `nome (1).mp3`. Áudio 5.1 é misturado para estéreo; taxas acima de 48 kHz são reamostradas.
@@ -87,7 +89,7 @@ Ficheiros com o mesmo nome não são sobrescritos: é criado `nome (1).mp3`. Áu
 
 ## Instalação
 
-1. Descarregue o `MiniTag-v1.5-release.apk` na página de [Releases](../../releases).
+1. Descarregue o `MiniTag-v1.6-release.apk` na página de [Releases](../../releases).
 2. Abra o ficheiro no telemóvel e autorize a instalação de fontes desconhecidas, se for pedido.
 
 Requer **Android 8.0 (API 26)** ou superior.
@@ -141,7 +143,7 @@ cd Minitag
    ```bash
    ./gradlew assembleRelease
    ```
-   O APK fica em `app/build/outputs/apk/release/MiniTag-v1.5-release.apk`.
+   O APK fica em `app/build/outputs/apk/release/MiniTag-v1.6-release.apk`.
 
 `keystore.properties` e `*.jks` estão no `.gitignore` e nunca devem ser publicados.
 

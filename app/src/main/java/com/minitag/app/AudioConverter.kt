@@ -61,7 +61,63 @@ class AudioConverter(private val context: Context, private val repo: TagReposito
         val names = mutableMapOf<String, MutableSet<String>>() // id da pasta -> nomes (minúsculas)
     }
 
-    class Result(val track: Track, val warnings: List<String>)
+    class Result(val track: Track, val warnings: List<String>, val copied: Boolean = false)
+
+    /**
+     * Copia o ficheiro tal como está (sem converter) para a pasta MP3, com o mesmo caminho espelhado
+     * e as mesmas regras de nomes da conversão. Usado para faixas que já estão num formato com perdas.
+     */
+    fun copy(src: Track, dest: Uri, session: Session,
+             progress: (Float) -> Unit, cancelled: () -> Boolean): Result {
+        val segments = mirrorPath(src, dest)
+        val ext = src.name.substringAfterLast('.', "")
+        val dirId: String
+        val name: String
+        val outUri: Uri
+        synchronized(session) {
+            dirId = ensureDirs(dest, segments, session)
+            val taken = session.names.getOrPut(dirId) { childNames(dest, dirId) }
+            name = uniqueName(src.name.substringBeforeLast('.'), taken, ext)
+            val dirUri = DocumentsContract.buildDocumentUriUsingTree(dest, dirId)
+            // octet-stream: o fornecedor mantém o nome tal como está (com um tipo áudio podia
+            // acrescentar outra extensão, ex.: "x.m4a.mp4").
+            outUri = DocumentsContract.createDocument(resolver, dirUri, "application/octet-stream", name)
+                ?: error("não foi possível criar $name")
+            taken += name.lowercase()
+        }
+        try {
+            val total = querySize(src.uri)
+            (resolver.openInputStream(src.uri) ?: error("não foi possível abrir o ficheiro")).use { input ->
+                (resolver.openOutputStream(outUri, "w") ?: error("sem permissão de escrita")).use { out ->
+                    val buf = ByteArray(1 shl 16)
+                    var copiedBytes = 0L
+                    while (true) {
+                        if (cancelled()) throw CancellationException()
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        copiedBytes += n
+                        if (total > 0) progress((copiedBytes.toFloat() / total).coerceIn(0f, 1f))
+                    }
+                }
+            }
+        } catch (e: Throwable) {
+            runCatching { DocumentsContract.deleteDocument(resolver, outUri) } // não deixar cópia incompleta
+            throw e
+        }
+        val realName = queryName(outUri) ?: name
+        if (realName != name) synchronized(session) { session.names[dirId]?.add(realName.lowercase()) }
+        repo.scan(outUri)
+        // Cópia exacta: as tags, a capa e a informação técnica são as do original.
+        val newTrack = Track(outUri, realName, (segments + realName).joinToString("/"), dest, dirId,
+            src.values, src.hasCover, src.info)
+        return Result(newTrack, emptyList(), copied = true)
+    }
+
+    private fun querySize(uri: Uri): Long =
+        resolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_SIZE), null, null, null)?.use { c ->
+            if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else -1L
+        } ?: -1L
 
     /**
      * Converte um ficheiro. `progress` recebe 0..1. `cancelled` é verificado com frequência.
@@ -324,10 +380,12 @@ class AudioConverter(private val context: Context, private val repo: TagReposito
     }
 
     /** "nome.mp3", ou "nome (1).mp3", "nome (2).mp3"… se já existir. */
-    private fun uniqueName(base: String, taken: Set<String>): String {
-        var candidate = "$base.mp3"
+    /** "nome.ext", ou "nome (1).ext", "nome (2).ext"… se já existir. */
+    private fun uniqueName(base: String, taken: Set<String>, ext: String = "mp3"): String {
+        val dot = if (ext.isEmpty()) "" else ".$ext"
+        var candidate = "$base$dot"
         var i = 1
-        while (candidate.lowercase() in taken) candidate = "$base (${i++}).mp3"
+        while (candidate.lowercase() in taken) candidate = "$base (${i++})$dot"
         return candidate
     }
 

@@ -6,7 +6,16 @@
     <CheckBox android:id="@+id/checked" android:layout_width="48dp" android:layout_height="match_parent" android:gravity="center_vertical" />
     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:padding="10dp">
         <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textStyle="bold" android:textSize="16sp" android:maxLines="1" android:ellipsize="end" />
-        <TextView android:id="@+id/artist" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:maxLines="1" android:ellipsize="end" />
+        <!-- Artista à esquerda e género à direita, na mesma linha. O género nunca é empurrado para fora:
+             o artista é que encolhe (com "…") se a linha não chegar para os dois. -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+            android:gravity="center_vertical" android:baselineAligned="true">
+            <TextView android:id="@+id/artist" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:textSize="14sp" android:maxLines="1" android:ellipsize="end" />
+            <TextView android:id="@+id/genre" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="8dp" android:maxWidth="160dp" android:textSize="13sp" android:textStyle="italic"
+                android:textColor="?attr/colorPrimary" android:maxLines="1" android:ellipsize="end" android:visibility="gone" />
+        </LinearLayout>
         <TextView android:id="@+id/album" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
         <!-- Formato · bitrate · kHz · duração · capa (ou o erro de leitura) -->
         <TextView android:id="@+id/file" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12sp" android:maxLines="2" android:ellipsize="end" />

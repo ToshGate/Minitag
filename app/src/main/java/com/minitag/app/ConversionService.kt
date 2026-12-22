@@ -101,6 +101,7 @@ class ConversionService : Service() {
         val lastUi = AtomicLong(0)
         val lastNotif = AtomicLong(0)
         val cancelled = AtomicBoolean(false)
+        val copiedCount = AtomicInteger(0)
         val flag = ConversionManager.cancelFlag
 
         fun report(force: Boolean = false) {
@@ -124,10 +125,13 @@ class ConversionService : Service() {
             pool.submit(Runnable {
                 if (flag.get()) { cancelled.set(true); return@Runnable }
                 try {
-                    val r = converter.convert(t, job.quality, job.dest, session,
-                        progress = { f -> perFile.set(i, (f * 1000).toInt()); report() },
-                        cancelled = { flag.get() })
+                    val onProgress = { f: Float -> perFile.set(i, (f * 1000).toInt()); report() }
+                    val r = if (t.uri in job.copy)
+                        converter.copy(t, job.dest, session, onProgress, cancelled = { flag.get() })
+                    else
+                        converter.convert(t, job.quality, job.dest, session, onProgress, cancelled = { flag.get() })
                     created += r.track
+                    if (r.copied) copiedCount.incrementAndGet()
                     warnings += r.warnings.map { "${t.name}: $it" }
                 } catch (e: CancellationException) {
                     cancelled.set(true)
@@ -147,7 +151,8 @@ class ConversionService : Service() {
 
         val lines = errors.map { "✗ $it" } + warnings.map { "⚠ $it" } +
             (if (job.skipped > 0) listOf("${job.skipped} ficheiro(s) ignorados (formato não suportado)") else emptyList())
-        val outcome = ConversionManager.Outcome(created.toList(), list.size, cancelled.get(), lines, job.quality)
+        val outcome = ConversionManager.Outcome(created.toList(), list.size, cancelled.get(), lines, job.quality,
+            copied = copiedCount.get())
 
         // Se ninguém estiver a ver a app, deixa uma notificação com o resultado.
         if (!ConversionManager.hasListeners) nm.notify(ID_DONE, doneNotification(outcome))

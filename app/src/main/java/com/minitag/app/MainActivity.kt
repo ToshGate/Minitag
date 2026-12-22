@@ -38,6 +38,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.divider.MaterialDividerItemDecoration
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import androidx.core.content.ContextCompat
 import java.util.concurrent.Executors
@@ -154,6 +155,14 @@ class MainActivity : AppCompatActivity(), ConversionManager.Listener {
         findViewById<RecyclerView>(R.id.list).apply {
             layoutManager = LinearLayoutManager(this@MainActivity)
             adapter = this@MainActivity.adapter
+            // Linha subtil entre músicas (cor "outline variant" do Material 3, 1dp), com 16dp de margem
+            // de cada lado; não é desenhada depois da última música.
+            addItemDecoration(MaterialDividerItemDecoration(this@MainActivity, LinearLayoutManager.VERTICAL).apply {
+                val m = (16 * resources.displayMetrics.density).toInt()
+                dividerInsetStart = m
+                dividerInsetEnd = m
+                isLastItemDecorated = false
+            })
         }
         openButton.setOnClickListener { openTree.launch(null) }
         editButton.setOnClickListener {
@@ -383,7 +392,11 @@ class MainActivity : AppCompatActivity(), ConversionManager.Listener {
     private fun showConvertDialog(probes: List<AudioConverter.Probe>) {
         val ok = probes.filter { it.unsupportedReason == null }
         val bad = probes.filter { it.unsupportedReason != null }
-        val lossy = ok.filter { it.lossy }
+        // Com perdas: as que se podem converter e as que o Android não descodifica (ex.: WMA), mas que se podem copiar.
+        val lossyOk = ok.filter { it.lossy }
+        val lossyBad = bad.filter { it.lossy && it.codec != "?" }
+        val lossyAll = lossyOk + lossyBad
+        val hardBad = bad - lossyBad.toSet()
         val dp = resources.displayMetrics.density
         fun text(s: String, warn: Boolean = false) = TextView(this).apply {
             text = s
@@ -395,22 +408,56 @@ class MainActivity : AppCompatActivity(), ConversionManager.Listener {
             orientation = LinearLayout.VERTICAL
             setPadding((24 * dp).toInt(), (8 * dp).toInt(), (24 * dp).toInt(), 0)
         }
-        if (ok.isNotEmpty()) box.addView(text(
-            "${ok.size} ficheiro(s) serão convertidos para a pasta MP3, recriando lá dentro o caminho de pastas de cada original " +
-            "(ex.: Música/Artista/Álbum → MP3/Música/Artista/Álbum). Os originais não são alterados."))
-        if (lossy.isNotEmpty()) {
-            val codecs = lossy.map { it.codec }.distinct().joinToString(", ")
-            box.addView(text("⚠ ${lossy.size} ficheiro(s) já estão num formato com perdas ($codecs). " +
-                "Converter para MP3 volta a comprimir o áudio e perde qualidade — o resultado nunca soa melhor que o original.", warn = true))
-        }
-        if (bad.isNotEmpty()) box.addView(text("✗ ${bad.size} ficheiro(s) serão ignorados:\n" +
-            bad.joinToString("\n") { "• ${it.track.name}: ${it.unsupportedReason}" }))
-
-        if (ok.isEmpty()) {
+        if (ok.isEmpty() && lossyBad.isEmpty()) {
+            box.addView(text("✗ ${bad.size} ficheiro(s) não podem ser convertidos:\n" +
+                bad.joinToString("\n") { "• ${it.track.name}: ${it.unsupportedReason}" }))
             MaterialAlertDialogBuilder(this).setTitle("Nada para converter").setView(cappedScroll(box, 0.5f))
                 .setPositiveButton("OK", null).show()
             return
         }
+
+        // Resumo e lista de ignorados mudam conforme a escolha para as faixas com perdas.
+        val summary = text("")
+        val ignored = text("")
+        box.addView(summary)
+        var copyLossy = lossyAll.isNotEmpty() && (lossyOk.isEmpty() || prefs.getBoolean("copyLossy", true))
+        fun refresh() {
+            val toCopy = if (copyLossy) lossyAll.size else 0
+            val toConvert = ok.size - (if (copyLossy) lossyOk.size else 0)
+            summary.text = buildString {
+                if (toConvert > 0) append("$toConvert ficheiro(s) serão convertidos para MP3. ")
+                if (toCopy > 0) append("$toCopy ficheiro(s) serão copiados sem conversão, no formato original. ")
+                append("Vão para a pasta MP3, recriando o caminho de pastas de cada original " +
+                    "(ex.: Música/Artista/Álbum → MP3/Música/Artista/Álbum). Os originais não são alterados.")
+            }
+            val skip = hardBad + (if (copyLossy) emptyList() else lossyBad)
+            ignored.visibility = if (skip.isEmpty()) View.GONE else View.VISIBLE
+            ignored.text = "✗ ${skip.size} ficheiro(s) serão ignorados:\n" +
+                skip.joinToString("\n") { "• ${it.track.name}: ${it.unsupportedReason}" }
+        }
+
+        if (lossyAll.isNotEmpty()) {
+            val codecs = lossyAll.map { it.codec }.distinct().joinToString(", ")
+            box.addView(text("⚠ ${lossyAll.size} ficheiro(s) já estão num formato com perdas ($codecs). " +
+                "Converter para MP3 volta a comprimir o áudio e perde qualidade — o resultado nunca soa melhor que o original.", warn = true))
+            box.addView(text("Faixas com perdas:").apply { setTypeface(typeface, Typeface.BOLD) })
+            val lossyGroup = RadioGroup(this)
+            val copyBtn = RadioButton(this).apply {
+                id = View.generateViewId(); text = "Copiar sem converter (mantém o formato e a qualidade)"
+            }
+            val convBtn = RadioButton(this).apply {
+                id = View.generateViewId(); text = "Converter para MP3 (perde qualidade)"
+                // Só WMA e afins (o Android não os descodifica): não há nada que converter.
+                isEnabled = lossyOk.isNotEmpty()
+            }
+            lossyGroup.addView(copyBtn); lossyGroup.addView(convBtn)
+            lossyGroup.check(if (copyLossy) copyBtn.id else convBtn.id)
+            lossyGroup.setOnCheckedChangeListener { _, id -> copyLossy = id == copyBtn.id; refresh() }
+            box.addView(lossyGroup)
+        }
+        box.addView(ignored)
+        refresh()
+
         var dest = mp3Dest()
         box.addView(text("Pasta MP3:").apply { setTypeface(typeface, Typeface.BOLD) })
         val destText = text("📁 " + destLabel(dest)).apply { setPadding(0, (2 * dp).toInt(), 0, 0) }
@@ -504,7 +551,16 @@ class MainActivity : AppCompatActivity(), ConversionManager.Listener {
         convertBtn.setOnClickListener {
             val q = group.findViewById<RadioButton>(group.checkedRadioButtonId)?.tag as? Mp3Quality ?: saved
             prefs.edit().putString("mp3quality", q.name).apply()
-            val start = { d: Uri -> dialog.dismiss(); runConversion(ok.map { it.track }, q, skipped = bad.size, dest = d) }
+            if (lossyOk.isNotEmpty()) prefs.edit().putBoolean("copyLossy", copyLossy).apply()
+            val copySet = if (copyLossy) lossyAll.map { it.track } else emptyList()
+            val convertList = ok.map { it.track } - copySet.toSet()
+            val skipped = hardBad.size + (if (copyLossy) 0 else lossyBad.size)
+            if (convertList.isEmpty() && copySet.isEmpty()) { toast("Nada para converter"); return@setOnClickListener }
+            val start = { d: Uri ->
+                dialog.dismiss()
+                runConversion(convertList + copySet, q, skipped = skipped, dest = d,
+                    copy = copySet.map { it.uri }.toSet())
+            }
             val d = dest
             if (d != null) start(d) else choose(start)   // 1.ª vez: pedir a pasta e converter logo a seguir
         }
@@ -513,8 +569,9 @@ class MainActivity : AppCompatActivity(), ConversionManager.Listener {
         dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
 
-    private fun runConversion(list: List<Track>, quality: Mp3Quality, skipped: Int, dest: Uri) {
-        val job = ConversionManager.Job(list, quality, skipped, dest)
+    private fun runConversion(list: List<Track>, quality: Mp3Quality, skipped: Int, dest: Uri,
+                              copy: Set<Uri> = emptySet()) {
+        val job = ConversionManager.Job(list, quality, skipped, dest, copy)
         // Android 13+: pedir autorização para a notificação de progresso (uma vez).
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
