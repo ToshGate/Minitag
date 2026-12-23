@@ -82,10 +82,13 @@ Ficheiros com o mesmo nome não são sobrescritos: é criado `nome (1).mp3`. Áu
 ## Capturas de ecrã
 
 <p align="center">
-  <img src="docs/screenshots/lista.png" width="260" alt="Lista de músicas">
-  <img src="docs/screenshots/editar.png" width="260" alt="Editar uma música">
-  <img src="docs/screenshots/lote.png" width="260" alt="Edição em lote">
+  <img src="docs/screenshots/lista.png" width="200" alt="Lista de músicas com género, formato e bitrate">
+  <img src="docs/screenshots/editar.png" width="200" alt="Editar uma música, com capa">
+  <img src="docs/screenshots/lote.png" width="200" alt="Edição em lote de quatro ficheiros">
+  <img src="docs/screenshots/converter.png" width="200" alt="Converter para MP3, com cópia das faixas com perdas">
 </p>
+
+<p align="center"><sub>Capturas da versão 1.6 com dados de demonstração (artistas, álbuns e capas fictícios).</sub></p>
 
 ## Instalação
 
